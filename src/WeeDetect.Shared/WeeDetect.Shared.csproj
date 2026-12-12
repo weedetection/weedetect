@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+    <PackageReference Include="MudBlazor" Version="9.13.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../artifacts/model/model_config.json" LogicalName="WeeDetect.Shared.model_config.json" />
+    <Content Include="../../artifacts/model/cannabis_health_int8.onnx" Link="wwwroot/model/cannabis_health_int8.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../artifacts/model/cannabis_health_fp32.onnx" Link="wwwroot/model/cannabis_health_fp32.onnx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

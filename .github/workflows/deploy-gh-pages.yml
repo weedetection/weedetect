@@ -1,0 +1,106 @@
+name: Deploy Blazor WASM to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      base_path:
+        description: "Sobrescrever base href (ex.: /weedetect/ ou / para domínio customizado)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, Publish & Validate Blazor WASM
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore Blazor WebAssembly project
+        run: dotnet restore src/WeeDetect.Web/WeeDetect.Web.csproj
+
+      - name: Run unit tests
+        run: dotnet test tests/WeeDetect.Shared.Tests/WeeDetect.Shared.Tests.csproj -c Release --nologo
+
+      - name: Publish Blazor WebAssembly (Release)
+        run: dotnet publish src/WeeDetect.Web/WeeDetect.Web.csproj -c Release -o publish --nologo
+
+      - name: Configure GitHub Pages static hosting (base href, 404.html, .nojekyll, model_config.json)
+        shell: bash
+        env:
+          INPUT_BASE_PATH: ${{ github.event.inputs.base_path }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+
+          if [[ -n "$INPUT_BASE_PATH" ]]; then
+            BASE_HREF="$INPUT_BASE_PATH"
+          elif [[ "$REPO_NAME" == *.github.io ]]; then
+            BASE_HREF="/"
+          else
+            BASE_HREF="/${REPO_NAME}/"
+          fi
+
+          # Garante barra inicial e final no base href
+          [[ "$BASE_HREF" != /* ]] && BASE_HREF="/${BASE_HREF}"
+          [[ "$BASE_HREF" != */ ]] && BASE_HREF="${BASE_HREF}/"
+
+          echo "BASE_HREF=${BASE_HREF}" >> "$GITHUB_ENV"
+          echo "Configurando publicação estática com <base href=\"${BASE_HREF}\" />"
+
+          # Reescreve <base href> apenas no artefato publicado (sem alterar o código-fonte)
+          sed -i -E "s|<base[[:space:]]+href=\"[^\"]*\"[[:space:]]*/?>|<base href=\"${BASE_HREF}\" />|g" publish/wwwroot/index.html
+
+          # Remove versões pré-comprimidas obsoletas do index.html após reescrita
+          rm -f publish/wwwroot/index.html.br publish/wwwroot/index.html.gz
+
+          # Roteamento SPA: 404.html espelha o index.html já ajustado
+          cp publish/wwwroot/index.html publish/wwwroot/404.html
+
+          # Desabilita processamento Jekyll para servir _framework/ e _content/
+          touch publish/wwwroot/.nojekyll
+
+          # Expõe model_config.json junto aos artefatos ONNX publicados
+          mkdir -p publish/wwwroot/_content/WeeDetect.Shared/model
+          cp artifacts/model/model_config.json publish/wwwroot/_content/WeeDetect.Shared/model/model_config.json
+
+      - name: Validate critical published artifacts
+        shell: bash
+        run: bash .github/scripts/verify-pages-publish.sh publish/wwwroot "$BASE_HREF"
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

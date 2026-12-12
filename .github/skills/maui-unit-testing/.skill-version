@@ -1,0 +1,10 @@
+{
+  "contentHash": "aace32d449ed3a01e7b73cafe3c56768f2e9337c911669fc7c98be2045ad7062",
+  "resolvedCommit": "ae5d75db2e696af8d763a80de0ce4323a9282905",
+  "name": "maui-unit-testing",
+  "commit": "a90865a2da0513b3f16c5317e455af7c12566d5c",
+  "branch": "main",
+  "updatedAt": "2026-12-12T04:44:52.4622524Z",
+  "source": "dotnet/maui-labs",
+  "pluginPath": "plugins/dotnet-maui/skills/maui-unit-testing"
+}

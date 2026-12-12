@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WeeDetect.Shared/WeeDetect.Shared.csproj" />
+    <Project Path="src/WeeDetect.Web/WeeDetect.Web.csproj" />
+    <Project Path="src/WeeDetect/WeeDetect.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WeeDetect.Shared.Tests/WeeDetect.Shared.Tests.csproj" />
+  </Folder>
+</Solution>
